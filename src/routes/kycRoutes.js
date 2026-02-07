@@ -2,37 +2,64 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const kycController = require('../controllers/kycController');
-const config = require('../config/constants');
+const configManager = require('../config/configManager');
 
 const router = express.Router();
 
-// Get validation config from YAML
-const validationConfig = config.CONFIG_MANAGER.getValidationConfig();
-
-// Configure multer for file uploads
+// Configure multer for file uploads with dynamic config
 const upload = multer({
   dest: 'uploads/', // Temporary upload directory
   limits: {
-    fileSize: validationConfig.max_file_size_mb * 1024 * 1024, // Convert MB to bytes
-    files: validationConfig.max_documents
-  },
-  fileFilter: (req, file, cb) => {
-    // Check file type using YAML config
-    const allowedTypes = validationConfig.allowed_mime_types;
-    
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error(`File type ${file.mimetype} not allowed. Allowed types: ${allowedTypes.join(', ')}`), false);
-    }
+    fileSize: 50 * 1024 * 1024, // 50MB default, will validate with DB config later
+    files: 10 // Default max files, will validate with DB config later
   }
 });
+
+// Validation middleware for file uploads
+async function validateFiles(req, res, next) {
+  try {
+    const config = await configManager.getConfig();
+    const validationConfig = config.validation;
+    const files = req.files || [];
+    const errors = [];
+
+    for (const file of files) {
+      // Check file type using database config
+      if (!validationConfig.allowed_mime_types.includes(file.mimetype)) {
+        errors.push(`File type ${file.mimetype} not allowed for ${file.originalname}`);
+      }
+      
+      // Check file size
+      const maxSizeMB = validationConfig.max_file_size_mb;
+      const fileSizeMB = file.size / (1024 * 1024);
+      if (fileSizeMB > maxSizeMB) {
+        errors.push(`File ${file.originalname} exceeds ${maxSizeMB}MB limit`);
+      }
+    }
+
+    if (errors.length > 0) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'File validation failed',
+        details: errors 
+      });
+    }
+
+    next();
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: 'Configuration error',
+      details: error.message 
+    });
+  }
+}
 
 /**
  * POST /kyc/evaluate
  * Main KYC evaluation endpoint
  */
-router.post('/evaluate', upload.array('files'), kycController.evaluateKYC);
+router.post('/evaluate', upload.array('files'), validateFiles, kycController.evaluateKYC);
 
 /**
  * GET /kyc/health
@@ -48,9 +75,78 @@ router.get('/config', kycController.getConfiguration);
 
 /**
  * POST /kyc/config/reload
- * Reload configuration from YAML file
+ * Reload configuration from database
  */
-router.post('/config/reload', kycController.reloadConfiguration);
+router.post('/config/reload', async (req, res) => {
+  try {
+    const newConfig = await configManager.reloadConfig();
+    res.json({ 
+      success: true, 
+      message: 'Configuration reloaded successfully',
+      timestamp: new Date().toISOString(),
+      config: newConfig
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to reload configuration',
+      details: error.message 
+    });
+  }
+});
+
+/**
+ * Update configuration thresholds
+ */
+router.put('/config/thresholds/:thresholdName', async (req, res) => {
+  try {
+    const { thresholdName } = req.params;
+    const { value, updatedBy } = req.body;
+    
+    if (!value || !updatedBy) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Missing required fields: value and updatedBy' 
+      });
+    }
+    
+    await configManager.updateThreshold(thresholdName, parseFloat(value), updatedBy);
+    
+    res.json({ 
+      success: true, 
+      message: `Threshold ${thresholdName} updated successfully`,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to update threshold',
+      details: error.message 
+    });
+  }
+});
+
+/**
+ * Get configuration change history
+ */
+router.get('/config/history', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const history = await configManager.getConfigHistory(limit);
+    
+    res.json({ 
+      success: true, 
+      history: history,
+      count: history.length
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to get configuration history',
+      details: error.message 
+    });
+  }
+});
 
 // Error handling middleware for multer
 router.use((error, req, res, next) => {

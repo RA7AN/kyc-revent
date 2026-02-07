@@ -38,7 +38,7 @@ class FeatureExtractionService {
         ocr_confidence_avg: this.calculateAverageConfidence(ocrData),
         
         // Document completeness score
-        document_completeness: this.calculateDocumentCompleteness(uploadedDocumentTypes)
+        document_completeness: await this.calculateDocumentCompleteness(uploadedDocumentTypes)
       };
 
       // Check for document expiry using specialized service
@@ -161,8 +161,8 @@ class FeatureExtractionService {
   /**
    * Calculate document completeness score
    */
-  calculateDocumentCompleteness(uploadedDocumentTypes) {
-    const requiredDocs = config.REQUIRED_DOCUMENTS;
+  async calculateDocumentCompleteness(uploadedDocumentTypes) {
+    const requiredDocs = await config.getRequiredDocuments();
     const uploadedRequiredDocs = uploadedDocumentTypes.filter(doc => 
       requiredDocs.includes(doc)
     );
@@ -283,11 +283,12 @@ class FeatureExtractionService {
   /**
    * Convert features to signals format for risk scoring
    */
-  featuresToSignals(features) {
+  async featuresToSignals(features) {
+    const financialConfig = await config.getFinancialConfig();
     return {
       document_completeness: features.document_completeness,
       identity_match: features.identity_match ? 1 : 0,
-      financial_strength: Math.min(features.avg_bank_balance / config.FINANCIAL.max_balance_reference, 1.0),
+      financial_strength: Math.min(features.avg_bank_balance / financialConfig.max_balance_reference, 1.0),
       document_quality: features.ocr_confidence_avg
     };
   }

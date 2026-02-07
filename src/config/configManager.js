@@ -1,80 +1,83 @@
-const fs = require('fs');
-const path = require('path');
-const yaml = require('js-yaml');
+const DatabaseConfigService = require('../services/databaseConfigService');
 
 class ConfigManager {
   constructor() {
-    this.config = null;
-    this.configPath = path.join(__dirname, '../../config/risk-config.yaml');
-    this.loadConfig();
+    this.dbService = new DatabaseConfigService();
   }
 
-  loadConfig() {
+  async getConfig() {
     try {
-      const fileContents = fs.readFileSync(this.configPath, 'utf8');
-      this.config = yaml.load(fileContents);
-      console.log('Risk configuration loaded from YAML');
+      return await this.dbService.getActiveConfig();
     } catch (error) {
-      console.error('Error loading risk configuration:', error.message);
-      throw new Error(`Failed to load risk configuration: ${error.message}`);
+      console.error('Error loading database configuration:', error.message);
+      throw new Error(`Failed to load database configuration: ${error.message}`);
     }
   }
 
   // Reload configuration (useful for runtime updates)
-  reloadConfig() {
-    this.loadConfig();
-    return this.config;
+  async reloadConfig() {
+    // Clear the cache and reload
+    this.dbService.config = null;
+    return await this.getConfig();
   }
 
   // Getters for different configuration sections
-  getThresholds() {
-    return this.config.thresholds;
+  async getThresholds() {
+    const config = await this.getConfig();
+    return config.risk.thresholds;
   }
 
-  getWeights() {
-    return this.config.weights;
+  async getWeights() {
+    const config = await this.getConfig();
+    return config.risk.weights;
   }
 
-  getDocumentConfig() {
-    return this.config.documents;
+  async getDocumentConfig() {
+    const config = await this.getConfig();
+    return config.documents;
   }
 
-  getRegexPatterns() {
+  async getRegexPatterns() {
+    const config = await this.getConfig();
     const patterns = {};
-    Object.entries(this.config.regex_patterns).forEach(([key, pattern]) => {
+    Object.entries(config.patterns).forEach(([key, pattern]) => {
       patterns[key] = new RegExp(pattern, 'gi');
     });
     return patterns;
   }
 
-  getFinancialConfig() {
-    return this.config.financial;
+  async getFinancialConfig() {
+    const config = await this.getConfig();
+    return config.financial;
   }
 
-  getOCRConfig() {
-    return this.config.ocr;
+  async getOCRConfig() {
+    const config = await this.getConfig();
+    return config.ocr;
   }
 
-  getRiskBands() {
-    return this.config.risk_bands;
+  async getValidationConfig() {
+    const config = await this.getConfig();
+    return config.validation;
   }
 
-  getDecisionTypes() {
-    return this.config.decisions;
+  // Database-specific methods
+  async updateThreshold(thresholdName, newValue, updatedBy) {
+    return await this.dbService.updateThreshold(thresholdName, newValue, updatedBy);
   }
 
-  getSignalNames() {
-    return this.config.signals;
+  async getConfigHistory(limit = 50) {
+    return await this.dbService.getConfigHistory(limit);
   }
 
-  getValidationConfig() {
-    return this.config.validation;
+  async healthCheck() {
+    return await this.dbService.healthCheck();
   }
 
   // Utility methods
-  validateWeights() {
-    const weights = this.getWeights();
-    const sum = Object.values(weights).reduce((acc, weight) => acc + weight, 0);
+  async validateWeights() {
+    const weights = await this.getWeights();
+    const sum = Object.values(weights).reduce((acc, weight) => acc + parseFloat(weight), 0);
     const tolerance = 0.001; // Allow small floating point differences
     
     if (Math.abs(sum - 1.0) > tolerance) {
@@ -83,25 +86,16 @@ class ConfigManager {
     return true;
   }
 
-  // Get risk band for a given score
-  getRiskBandForScore(score) {
-    const bands = this.getRiskBands();
-    if (score >= bands.low) return 'LOW';
-    if (score >= bands.medium) return 'MEDIUM';
-    return 'HIGH';
-  }
-
   // Get decision for a given score
-  getDecisionForScore(score) {
-    const thresholds = this.getThresholds();
-    const decisions = this.getDecisionTypes();
+  async getDecisionForScore(score) {
+    const thresholds = await this.getThresholds();
     
     if (score >= thresholds.auto_approve) {
-      return decisions.auto_approve;
+      return 'AUTO_APPROVE';
     } else if (score >= thresholds.manual_review) {
-      return decisions.manual_review;
+      return 'MANUAL_REVIEW';
     } else {
-      return decisions.auto_reject;
+      return 'AUTO_REJECT';
     }
   }
 

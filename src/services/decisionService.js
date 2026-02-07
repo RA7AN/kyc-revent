@@ -8,8 +8,8 @@ class DecisionService {
    */
   async makeDecision(riskScore) {
     try {
-      // Get decision from YAML config
-      const decision = configManager.getDecisionForScore(riskScore);
+      // Get decision from database config
+      const decision = await configManager.getDecisionForScore(riskScore);
       
       console.log(`Decision made: score=${riskScore}, decision=${decision}`);
       
@@ -25,7 +25,7 @@ class DecisionService {
    * Get current thresholds for debugging
    */
   async getThresholds() {
-    return configManager.getThresholds();
+    return await configManager.getThresholds();
   }
 }
 

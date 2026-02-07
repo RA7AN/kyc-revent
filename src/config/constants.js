@@ -1,36 +1,76 @@
-// Configuration constants - now loaded from YAML
+// Configuration constants - now loaded from database
 const configManager = require('./configManager');
 
-// Export configuration through the config manager
-module.exports = {
-  // Document types
-  DOCUMENT_TYPES: configManager.getDocumentConfig().types,
+// Static constants that don't require database access
+const STATIC_CONSTANTS = {
+  // Decision types (from database config - these are fixed)
+  DECISIONS: {
+    AUTO_APPROVE: 'AUTO_APPROVE',
+    MANUAL_REVIEW: 'MANUAL_REVIEW', 
+    AUTO_REJECT: 'AUTO_REJECT'
+  },
 
-  // Decision types  
-  DECISIONS: configManager.getDecisionTypes(),
-
-  // Risk bands (mapped to thresholds)
+  // Risk bands 
   RISK_BANDS: {
     LOW: 'LOW',
     MEDIUM: 'MEDIUM', 
     HIGH: 'HIGH'
   },
 
-  // Signal names
-  SIGNALS: configManager.getSignalNames(),
+  // Signal names (fixed for this system)
+  SIGNALS: {
+    DOCUMENT_COMPLETENESS: 'document_completeness',
+    IDENTITY_MATCH: 'identity_match',
+    FINANCIAL_STRENGTH: 'financial_strength',
+    DOCUMENT_QUALITY: 'document_quality'
+  },
 
-  // Required documents
-  REQUIRED_DOCUMENTS: configManager.getDocumentConfig().required,
+  // Document types (fixed)
+  DOCUMENT_TYPES: {
+    PASSPORT: 'passport',
+    EMIRATES_ID: 'emirates_id',
+    TRADE_LICENSE: 'trade_license',
+    BANK_STATEMENT: 'bank_statement'
+  }
+};
 
-  // Regex patterns
-  REGEX_PATTERNS: configManager.getRegexPatterns(),
+// Async functions to get dynamic configuration from database
+const CONFIG_FUNCTIONS = {
+  async getRequiredDocuments() {
+    const config = await configManager.getDocumentConfig();
+    return config.required;
+  },
 
-  // OCR Configuration
-  OCR: configManager.getOCRConfig(),
+  async getRegexPatterns() {
+    return await configManager.getRegexPatterns();
+  },
 
-  // Financial thresholds
-  FINANCIAL: configManager.getFinancialConfig(),
+  async getOCRConfig() {
+    return await configManager.getOCRConfig();
+  },
 
+  async getFinancialConfig() {
+    return await configManager.getFinancialConfig();
+  },
+
+  async getValidationConfig() {
+    return await configManager.getValidationConfig();
+  },
+
+  async getThresholds() {
+    return await configManager.getThresholds();
+  },
+
+  async getWeights() {
+    return await configManager.getWeights();
+  }
+};
+
+// Export both static constants and async functions
+module.exports = {
+  ...STATIC_CONSTANTS,
+  ...CONFIG_FUNCTIONS,
+  
   // Config manager instance for direct access
   CONFIG_MANAGER: configManager
 };

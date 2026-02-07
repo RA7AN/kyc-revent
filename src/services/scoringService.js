@@ -1,6 +1,10 @@
 const configManager = require('../config/configManager');
 
 class ScoringService {
+  constructor() {
+    this.configManager = configManager;
+  }
+
   /**
    * Calculate risk score based on signals and weights
    * @param {Object} signals - Normalized signals object
@@ -8,11 +12,11 @@ class ScoringService {
    */
   async calculateRiskScore(signals) {
     try {
-      // Get weights from YAML config
-      const weights = configManager.getWeights();
+      // Get weights from database config
+      const weights = await configManager.getWeights();
       
       // Validate weights sum to 1.0
-      configManager.validateWeights();
+      await configManager.validateWeights();
       
       // Calculate weighted score
       let weightedScore = 0;
@@ -30,8 +34,16 @@ class ScoringService {
       const normalizedScore = totalWeight > 0 ? (weightedScore / totalWeight) * 100 : 0;
       const riskScore = Math.round(normalizedScore);
       
-      // Determine risk band using config
-      const riskBand = configManager.getRiskBandForScore(riskScore);
+      // Determine risk band based on thresholds
+      const thresholds = await this.configManager.getThresholds();
+      let riskBand;
+      if (riskScore >= thresholds.auto_approve) {
+        riskBand = 'LOW';
+      } else if (riskScore >= thresholds.manual_review) {
+        riskBand = 'MEDIUM'; 
+      } else {
+        riskBand = 'HIGH';
+      }
       
       // Calculate confidence based on signal quality
       const confidence = this.calculateConfidence(signals);

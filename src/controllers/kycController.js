@@ -30,7 +30,7 @@ class KYCController {
       }
 
       // Validate uploaded files
-      const validationConfig = config.CONFIG_MANAGER.getValidationConfig();
+      const validationConfig = await config.CONFIG_MANAGER.getValidationConfig();
       if (!req.files || req.files.length === 0) {
         return res.status(400).json({
           error: 'NO_FILES_UPLOADED',
@@ -69,7 +69,7 @@ class KYCController {
       const features = await featureService.extractFeatures(ocrResults, documentTypes, request_id);
       
       // Convert features to signals for scoring
-      const signals = featureService.featuresToSignals(features);
+      const signals = await featureService.featuresToSignals(features);
       
       // Calculate risk score
       const scoringResult = await scoringService.calculateRiskScore(signals);
@@ -135,29 +135,29 @@ class KYCController {
     const pathLower = filePath.toLowerCase();
     
     if (pathLower.includes('/passport/')) {
-      return config.DOCUMENT_TYPES.passport;
+      return config.DOCUMENT_TYPES.PASSPORT;
     } else if (pathLower.includes('/emirates_id/')) {
-      return config.DOCUMENT_TYPES.emirates_id;
+      return config.DOCUMENT_TYPES.EMIRATES_ID;
     } else if (pathLower.includes('/trade_license/')) {
-      return config.DOCUMENT_TYPES.trade_license;
+      return config.DOCUMENT_TYPES.TRADE_LICENSE;
     } else if (pathLower.includes('/bank_statement/')) {
-      return config.DOCUMENT_TYPES.bank_statement;
+      return config.DOCUMENT_TYPES.BANK_STATEMENT;
     }
     
     // Fallback to filename-based detection
     const filename = file.originalname.toLowerCase();
     if (filename.includes('passport') || filename.includes('_p') || filename.includes('p_')) {
-      return config.DOCUMENT_TYPES.passport;
+      return config.DOCUMENT_TYPES.PASSPORT;
     } else if (filename.includes('emirates') || filename.includes('id')) {
-      return config.DOCUMENT_TYPES.emirates_id;
+      return config.DOCUMENT_TYPES.EMIRATES_ID;
     } else if (filename.includes('trade') || filename.includes('license') || filename.includes('_tl') || filename.includes('tl_')) {
-      return config.DOCUMENT_TYPES.trade_license;
+      return config.DOCUMENT_TYPES.TRADE_LICENSE;
     } else if (filename.includes('bank') || filename.includes('statement') || filename.includes('_bs') || filename.includes('bs_')) {
-      return config.DOCUMENT_TYPES.bank_statement;
+      return config.DOCUMENT_TYPES.BANK_STATEMENT;
     }
     
     // Default to passport if can't determine
-    return config.DOCUMENT_TYPES.passport;
+    return config.DOCUMENT_TYPES.PASSPORT;
   }
 
   /**
@@ -186,7 +186,7 @@ class KYCController {
         status: 'healthy',
         service: 'KYC Automation Service',
         ocr_service: ocrHealthy ? 'healthy' : 'unhealthy',
-        configuration_source: 'YAML',
+        configuration_source: 'Database',
         timestamp: new Date().toISOString()
       });
       
@@ -206,12 +206,12 @@ class KYCController {
       const configManager = config.CONFIG_MANAGER;
       
       res.json({
-        thresholds: configManager.getThresholds(),
-        weights: configManager.getWeights(),
-        validation: configManager.getValidationConfig(),
-        risk_bands: configManager.getRiskBands(),
-        decisions: configManager.getDecisionTypes(),
-        financial_config: configManager.getFinancialConfig(),
+        thresholds: await configManager.getThresholds(),
+        weights: await configManager.getWeights(),
+        validation: await configManager.getValidationConfig(),
+        financial_config: await configManager.getFinancialConfig(),
+        ocr_config: await configManager.getOCRConfig(),
+        document_config: await configManager.getDocumentConfig(),
         timestamp: new Date().toISOString()
       });
       
@@ -229,7 +229,7 @@ class KYCController {
   async reloadConfiguration(req, res) {
     try {
       const configManager = config.CONFIG_MANAGER;
-      const newConfig = configManager.reloadConfig();
+      const newConfig = await configManager.reloadConfig();
       
       res.json({
         message: 'Configuration reloaded successfully',
