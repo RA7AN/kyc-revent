@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const kycController = require('../controllers/kycController');
 const configManager = require('../config/configManager');
+const { upload: uploadMiddleware, uploadDocuments } = require('../controllers/uploadController');
 
 const router = express.Router();
 
@@ -60,6 +61,16 @@ async function validateFiles(req, res, next) {
  * Main KYC evaluation endpoint
  */
 router.post('/evaluate', upload.array('files'), validateFiles, kycController.evaluateKYC);
+
+/**
+ * POST /kyc/upload
+ * Upload documents and trigger KYC evaluation
+ */
+router.post('/upload', uploadMiddleware.fields([
+  { name: 'passport', maxCount: 1 },
+  { name: 'tradeLicense', maxCount: 1 },
+  { name: 'bankStatement', maxCount: 1 }
+]), uploadDocuments);
 
 /**
  * GET /kyc/health

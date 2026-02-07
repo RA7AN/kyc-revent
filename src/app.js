@@ -26,6 +26,7 @@ if (!fs.existsSync(uploadsDir)) {
 
 // Routes
 app.use('/kyc', kycRoutes);
+app.use('/api/kyc', kycRoutes);
 
 // Root endpoint
 app.get('/', (req, res) => {

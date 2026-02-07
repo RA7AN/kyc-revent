@@ -28,6 +28,9 @@ uploads/
 temp/
 tmp/
 
+# Customer document storage (contains sensitive documents)
+Requests/
+
 # OCR service Python environment
 ocr-service/venv/
 ocr-service/__pycache__/
@@ -110,3 +113,4 @@ lerna-debug.log*
 # Backup files
 *.bak
 *.backup
+
