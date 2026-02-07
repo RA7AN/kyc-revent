@@ -1,0 +1,7 @@
+paddlepaddle
+paddleocr[all]
+fastapi
+uvicorn
+python-multipart
+Pillow
+PyMuPDF

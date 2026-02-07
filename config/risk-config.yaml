@@ -1,0 +1,76 @@
+# KYC Risk Scoring Configuration
+# This file contains all risk assessment parameters
+
+# Risk Scoring Thresholds
+thresholds:
+  auto_approve: 90      # Score >= 90 → AUTO_APPROVE
+  manual_review: 80     # Score >= 80 → MANUAL_REVIEW  
+  auto_reject: 0        # Score < 80 → AUTO_REJECT
+
+# Signal Weights (must sum to 1.0)
+weights:
+  document_completeness: 0.25  # 25% - Ratio of required docs uploaded
+  identity_match: 0.25         # 25% - Identity verification across docs
+  financial_strength: 0.30     # 30% - Normalized financial capacity  
+  document_quality: 0.20       # 20% - Average OCR confidence scores
+
+# Document Requirements
+documents:
+  required:
+    - passport
+    - trade_license  
+    - bank_statement
+  
+  types:
+    passport: passport
+    emirates_id: emirates_id
+    trade_license: trade_license
+    bank_statement: bank_statement
+
+# OCR Text Extraction Patterns
+regex_patterns:
+  passport_number: "[A-Z][0-9]{7}"
+  emirates_id: "\\d{3}-\\d{4}-\\d{7}-\\d{1}"
+  date: "\\d{2}/\\d{2}/\\d{4}"
+  bank_balance: "\\b(\\d{4,6})\\b(?=\\s|$)"  # Balance amounts: 4-6 digits at word boundaries
+  amount: "\\d{1,3}(,\\d{3})*"
+
+# Financial Scoring Configuration
+financial:
+  max_balance_reference: 100000  # Amount considered as max (1.0) financial strength
+  currency_symbols: ["AED", "USD", "EUR"]
+  
+# OCR Processing Configuration  
+ocr:
+  min_confidence: 0.5
+  timeout_ms: 30000
+  
+# Risk Band Mapping
+risk_bands:
+  low: 75     # Score >= 75 → LOW risk
+  medium: 50  # Score >= 50 → MEDIUM risk  
+  high: 0     # Score < 50 → HIGH risk
+
+# Decision Types
+decisions:
+  auto_approve: "AUTO_APPROVE"
+  manual_review: "MANUAL_REVIEW"
+  auto_reject: "AUTO_REJECT"
+
+# Signal Names (for consistency)
+signals:
+  document_completeness: "document_completeness"
+  identity_match: "identity_match" 
+  financial_strength: "financial_strength"
+  document_quality: "document_quality"
+
+# Validation Rules
+validation:
+  min_documents: 1
+  max_documents: 10
+  max_file_size_mb: 30
+  allowed_mime_types:
+    - "image/jpeg"
+    - "image/png" 
+    - "application/pdf"
+    - "text/plain"  # For testing
