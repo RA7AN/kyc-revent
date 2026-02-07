@@ -173,7 +173,7 @@ The system generates comprehensive diagnostic files in the `diagnostics/` folder
 
 ### Sample Documents
 
-The repository includes sample documents in `sample-documents/` for testing:
+The repository includes sample documents in `assets/sample-documents/` for testing:
 
 - `customer-001/` - High-risk profile
 - `customer-002/` - Low-risk profile  
@@ -184,9 +184,9 @@ The repository includes sample documents in `sample-documents/` for testing:
 ### Test Command
 ```bash
 curl -X POST http://localhost:3000/kyc/evaluate \
-  -F "files=@sample-documents/customer-003/passport/P_CR003.jpg" \
-  -F "files=@sample-documents/customer-003/trade_license/TL_CR003.pdf" \
-  -F "files=@sample-documents/customer-003/bank_statement/COMMERCIAL_BANK_OF_DUBAI(PSC)_medium.pdf" \
+  -F "files=@assets/sample-documents/customer-003/passport/P_CR003.jpg" \
+  -F "files=@assets/sample-documents/customer-003/trade_license/TL_CR003.pdf" \
+  -F "files=@assets/sample-documents/customer-003/bank_statement/COMMERCIAL_BANK_OF_DUBAI(PSC)_medium.pdf" \
   -F "customer_id=customer-003" \
   -F "request_id=req-003-test"
 ```
@@ -204,7 +204,10 @@ kyc-revent/
 │   └── routes/               # API routes
 ├── ocr-service/              # Python OCR service
 ├── config/                   # YAML configuration files
-├── sample-documents/         # Test documents
+├── assets/                   # Static assets
+│   ├── sample-documents/     # Test documents
+│   ├── generated_statements/ # Generated bank statements
+│   └── logos/               # Company logos
 ├── diagnostics/              # Runtime diagnostic output
 └── README.md
 ```
