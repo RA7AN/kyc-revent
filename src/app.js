@@ -60,11 +60,11 @@ app.use('*', (req, res) => {
 
 // Start server
 const server = app.listen(PORT, () => {
-  console.log(`🚀 KYC Automation Service running on port ${PORT}`);
-  console.log(`📋 API Documentation:`);
+  console.log(`KYC Automation Service running on port ${PORT}`);
+  console.log(`API Documentation:`);
   console.log(`   Health Check: GET http://localhost:${PORT}/kyc/health`);
   console.log(`   KYC Evaluate: POST http://localhost:${PORT}/kyc/evaluate`);
-  console.log(`🔧 Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });
 
 // Graceful shutdown

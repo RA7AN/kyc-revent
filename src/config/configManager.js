@@ -13,9 +13,9 @@ class ConfigManager {
     try {
       const fileContents = fs.readFileSync(this.configPath, 'utf8');
       this.config = yaml.load(fileContents);
-      console.log('✅ Risk configuration loaded from YAML');
+      console.log('Risk configuration loaded from YAML');
     } catch (error) {
-      console.error('❌ Error loading risk configuration:', error.message);
+      console.error('Error loading risk configuration:', error.message);
       throw new Error(`Failed to load risk configuration: ${error.message}`);
     }
   }

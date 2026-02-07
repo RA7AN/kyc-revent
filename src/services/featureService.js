@@ -50,7 +50,7 @@ class FeatureExtractionService {
       await diagnosticService.logDocumentExpiry(requestId, expiryStatus);
       await diagnosticService.logFeatureExtraction(requestId, features);
 
-      console.log(`✅ Features extracted for ${requestId} (check diagnostics folder for details)`);
+      console.log(`Features extracted for ${requestId} (check diagnostics folder for details)`);
       return features;
       
     } catch (error) {
@@ -182,13 +182,13 @@ class FeatureExtractionService {
       const tradeLicenseText = ocrData.trade_license?.text || '';
       
       if (!passportText || !tradeLicenseText) {
-        console.log(`⚠️ Missing text for identity matching (${requestId})`);
+        console.log(`Missing text for identity matching (${requestId})`);
         return false;
       }
 
       return await this.callNameExtractor('identity', passportText, tradeLicenseText, requestId);
     } catch (error) {
-      console.error(`❌ Identity matching error (${requestId}):`, error.message);
+      console.error(`Identity matching error (${requestId}):`, error.message);
       return false;
     }
   }
@@ -202,13 +202,13 @@ class FeatureExtractionService {
       const bankStatementText = ocrData.bank_statement?.text || '';
       
       if (!tradeLicenseText || !bankStatementText) {
-        console.log(`⚠️ Missing text for company matching (${requestId})`);
+        console.log(`Missing text for company matching (${requestId})`);
         return false;
       }
 
       return await this.callNameExtractor('company', tradeLicenseText, bankStatementText, requestId);
     } catch (error) {
-      console.error(`❌ Company matching error (${requestId}):`, error.message);
+      console.error(`Company matching error (${requestId}):`, error.message);
       return false;
     }
   }
@@ -260,21 +260,21 @@ class FeatureExtractionService {
               await diagnosticService.logCompanyMatching(requestId, diagnosticData);
             }
             
-            console.log(`🔍 ${matchType} match result: ${parsed.match} (score: ${parsed.score})`);
+            console.log(`${matchType} match result: ${parsed.match} (score: ${parsed.score})`);
             
             resolve(parsed.match || false);
           } catch (parseError) {
-            console.error(`❌ Failed to parse ${matchType} extractor result:`, parseError.message);
+            console.error(`Failed to parse ${matchType} extractor result:`, parseError.message);
             resolve(false);
           }
         } else {
-          console.error(`❌ ${matchType} extractor error:`, error);
+          console.error(`${matchType} extractor error:`, error);
           resolve(false);
         }
       });
 
       python.on('error', (err) => {
-        console.error(`❌ Failed to spawn python process for ${matchType}:`, err.message);
+        console.error(`Failed to spawn python process for ${matchType}:`, err.message);
         resolve(false);
       });
     });

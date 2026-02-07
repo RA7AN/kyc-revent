@@ -49,7 +49,7 @@ class DocumentExpiryService {
       return { expired: false, expiryDate: null, method: 'no_text' };
     }
 
-    console.log('\n📅 PASSPORT EXPIRY CHECK (summary):');
+    console.log('\nPASSPORT EXPIRY CHECK:');
     console.log('Input text length:', passportText.length);
 
     // Try specific expiry label patterns first
@@ -59,7 +59,7 @@ class DocumentExpiryService {
         const expiryDate = match[1];
         const isExpired = this.isDateExpired(expiryDate);
         
-          console.log(`📅 Found passport expiry via label: ${expiryDate} (expired: ${isExpired})`);
+          console.log(`Found passport expiry via label: ${expiryDate} (expired: ${isExpired})`);
       }
     }
 
@@ -79,7 +79,7 @@ class DocumentExpiryService {
         const latestDate = dates[0];
         const isExpired = this.isDateExpired(latestDate.dateStr);
         
-        console.log(`📅 Using latest passport date as expiry: ${latestDate.dateStr} (expired: ${isExpired})`);
+        console.log(`Using latest passport date as expiry: ${latestDate.dateStr} (expired: ${isExpired})`);
         
         return {
           expired: isExpired,
@@ -103,7 +103,7 @@ class DocumentExpiryService {
       return { expired: false, expiryDate: null, method: 'no_text' };
     }
 
-    console.log('\n📋 TRADE LICENSE EXPIRY CHECK (summary):');
+    console.log('\nTRADE LICENSE EXPIRY CHECK:');
     console.log('Input text length:', tradeLicenseText.length);
 
     // Try specific expiry label patterns first
@@ -113,7 +113,7 @@ class DocumentExpiryService {
         const expiryDate = match[1];
         const isExpired = this.isDateExpired(expiryDate);
         
-        console.log(`📋 Found trade license expiry via label: ${expiryDate} (expired: ${isExpired})`);
+        console.log(`Found trade license expiry via label: ${expiryDate} (expired: ${isExpired})`);
         
         return {
           expired: isExpired,
@@ -130,7 +130,7 @@ class DocumentExpiryService {
       const expiryDate = fallbackMatches[0][1];
       const isExpired = this.isDateExpired(expiryDate);
       
-      console.log(`📋 Found trade license expiry via fallback: ${expiryDate} (expired: ${isExpired})`);
+      console.log(`Found trade license expiry via fallback: ${expiryDate} (expired: ${isExpired})`);
       
       return {
         expired: isExpired,

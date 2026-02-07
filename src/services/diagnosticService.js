@@ -77,7 +77,7 @@ class DiagnosticService {
       
       await fs.writeFile(filepath, JSON.stringify(this.runDiagnostics[requestId], null, 2));
       
-      console.log(`💾 Complete diagnostic saved: ${filename}`);
+      console.log(`Complete diagnostic saved: ${filename}`);
       
       // Clean up memory
       delete this.runDiagnostics[requestId];
