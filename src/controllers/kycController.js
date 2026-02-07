@@ -65,6 +65,9 @@ class KYCController {
         ocrResults[documentType] = ocrData;
       }
 
+      // Log OCR processing results to diagnostics
+      await diagnosticService.logOcrProcessing(request_id, ocrResults);
+
       // Extract features from OCR results
       const features = await featureService.extractFeatures(ocrResults, documentTypes, request_id);
       

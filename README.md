@@ -215,7 +215,7 @@ kyc-revent/
 ### Key Files
 
 - `src/services/featureService.js` - Feature extraction logic
-- `src/services/nameValidator.py` - Intelligent name matching
+- `src/services/smartNameValidator.py` - Intelligent contextual name/company matching with spaCy NER
 - `src/services/documentExpiryService.js` - Document expiry validation
 - `src/services/diagnosticService.js` - Diagnostic logging system
 - `config/risk-config.yaml` - Risk assessment configuration

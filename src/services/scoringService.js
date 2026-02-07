@@ -15,6 +15,11 @@ class ScoringService {
       // Get weights from database config
       const weights = await configManager.getWeights();
       
+      console.log('🔍 SCORING DEBUG:', {
+        signals: signals,
+        weights: weights
+      });
+      
       // Validate weights sum to 1.0
       await configManager.validateWeights();
       
@@ -25,14 +30,23 @@ class ScoringService {
       Object.entries(signals).forEach(([signalName, signalValue]) => {
         const weight = weights[signalName];
         if (weight !== undefined) {
-          weightedScore += signalValue * weight;
-          totalWeight += weight;
+          const numericWeight = parseFloat(weight); // Ensure it's a number
+          const contribution = signalValue * numericWeight;
+          weightedScore += contribution;
+          totalWeight += numericWeight;
+          console.log(`  ${signalName}: ${signalValue} * ${numericWeight} = ${contribution}`);
+        } else {
+          console.log(`  ⚠️  Missing weight for signal: ${signalName}`);
         }
       });
+      
+      console.log(`📊 Total weighted score: ${weightedScore}, Total weight: ${totalWeight}`);
       
       // Normalize to 0-100 scale
       const normalizedScore = totalWeight > 0 ? (weightedScore / totalWeight) * 100 : 0;
       const riskScore = Math.round(normalizedScore);
+      
+      console.log(`🎯 Final risk score: ${riskScore} (normalized from ${normalizedScore})`);
       
       // Determine risk band based on thresholds
       const thresholds = await this.configManager.getThresholds();

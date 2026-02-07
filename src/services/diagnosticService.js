@@ -148,7 +148,7 @@ class DiagnosticService {
       sanitizedData[docType] = {
         text_length: ocrData[docType]?.text?.length || 0,
         text_preview: ocrData[docType]?.text?.substring(0, 300) || '',
-        confidence: ocrData[docType]?.confidence || 0,
+        confidence: ocrData[docType]?.confidence_avg || 0,
         processing_time: ocrData[docType]?.processing_time || 0
       };
     });

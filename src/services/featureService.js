@@ -14,9 +14,6 @@ class FeatureExtractionService {
    */
   async extractFeatures(ocrData, uploadedDocumentTypes, requestId = 'unknown') {
     try {
-      // Log OCR processing diagnostic
-      await diagnosticService.logOcrProcessing(requestId, ocrData);
-
       const features = {
         // Document presence checks
         has_identity_document: this.hasIdentityDocument(uploadedDocumentTypes),
@@ -214,11 +211,11 @@ class FeatureExtractionService {
   }
 
   /**
-   * Call Python name validator service
+   * Call intelligent Python name validator service with LLM-based extraction
    */
   async callNameExtractor(matchType, text1, text2, requestId = 'unknown') {
     return new Promise((resolve, reject) => {
-      const pythonPath = path.join(__dirname, './nameValidator.py');
+      const pythonPath = path.join(__dirname, './smartNameValidator.py');
       const python = spawn('python', [pythonPath, matchType, text1, text2]);
       
       let result = '';
@@ -237,10 +234,10 @@ class FeatureExtractionService {
           try {
             const parsed = JSON.parse(result.trim());
             
-            // Log detailed matching results to diagnostic file
+            // Log detailed intelligent matching results to diagnostic file
             const diagnosticData = {
               match_type: parsed.match_type,
-              method: parsed.method,
+              method: parsed.method || 'intelligent_llm_contextual',
               threshold: parsed.threshold,
               chunks1: parsed.chunks1,
               chunks2: parsed.chunks2,
@@ -260,21 +257,22 @@ class FeatureExtractionService {
               await diagnosticService.logCompanyMatching(requestId, diagnosticData);
             }
             
-            console.log(`${matchType} match result: ${parsed.match} (score: ${parsed.score})`);
+            console.log(`🤖 ${matchType} intelligent match: ${parsed.match} (score: ${parsed.score}, entities extracted: ${parsed.chunks1?.length || 0}/${parsed.chunks2?.length || 0})`);
             
             resolve(parsed.match || false);
           } catch (parseError) {
-            console.error(`Failed to parse ${matchType} extractor result:`, parseError.message);
+            console.error(`Failed to parse intelligent ${matchType} extractor result:`, parseError.message);
+            console.error('Raw output:', result);
             resolve(false);
           }
         } else {
-          console.error(`${matchType} extractor error:`, error);
+          console.error(`Intelligent ${matchType} extractor error:`, error);
           resolve(false);
         }
       });
 
       python.on('error', (err) => {
-        console.error(`Failed to spawn python process for ${matchType}:`, err.message);
+        console.error(`Failed to spawn intelligent python process for ${matchType}:`, err.message);
         resolve(false);
       });
     });

@@ -94,7 +94,7 @@ class DatabaseConfigService {
     buildThresholds(rows) {
         const thresholds = {};
         rows.forEach(row => {
-            thresholds[row.threshold_name] = row.threshold_value;
+            thresholds[row.threshold_name] = parseInt(row.threshold_value);
         });
         return thresholds;
     }
@@ -102,7 +102,7 @@ class DatabaseConfigService {
     buildWeights(rows) {
         const weights = {};
         rows.forEach(row => {
-            weights[row.signal_name] = row.weight_value;
+            weights[row.signal_name] = parseFloat(row.weight_value);
         });
         return weights;
     }
