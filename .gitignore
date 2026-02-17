@@ -63,8 +63,13 @@ share/python-wheels/
 .installed.cfg
 *.egg
 
-# Diagnostic output (keep structure but not content)
+# Diagnostics (keep structure but not content)
 diagnostics/*.json
+
+# Payload output (keep structure but not content)
+outputs/*.json
+
+
 
 # IDE files
 .vscode/

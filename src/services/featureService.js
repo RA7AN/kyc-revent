@@ -1,8 +1,8 @@
 const config = require('../config/constants');
-const { spawn } = require('child_process');
 const path = require('path');
 const documentExpiryService = require('./documentExpiryService');
 const diagnosticService = require('./diagnosticService');
+const geminiNameValidator = require('./geminiNameValidator');
 
 class FeatureExtractionService {
   /**
@@ -171,7 +171,7 @@ class FeatureExtractionService {
    * Check if documents are expired based on OCR text
    */
   /**
-   * Check identity match between passport and trade license using spaCy NER
+   * Check identity match between passport and trade license using Gemini Pro
    */
   async checkIdentityMatch(ocrData, requestId = 'unknown') {
     try {
@@ -183,7 +183,23 @@ class FeatureExtractionService {
         return false;
       }
 
-      return await this.callNameExtractor('identity', passportText, tradeLicenseText, requestId);
+      // Use Gemini Pro for intelligent name matching
+      const result = await geminiNameValidator.validateNameMatch('identity', passportText, tradeLicenseText);
+      
+      // Log diagnostic data
+      await diagnosticService.logIdentityMatching(requestId, {
+        match_type: 'identity',
+        method: result.method,
+        passport_text: passportText,
+        trade_license_text: tradeLicenseText,
+        extracted_name1: result.extracted_name1,
+        extracted_name2: result.extracted_name2,
+        score: result.score,
+        match: result.match,
+        details: result.details
+      });
+      
+      return result.match;
     } catch (error) {
       console.error(`Identity matching error (${requestId}):`, error.message);
       return false;
@@ -191,7 +207,7 @@ class FeatureExtractionService {
   }
 
   /**
-   * Check company match between trade license and bank statement using spaCy NER
+   * Check company match between trade license and bank statement using Gemini Pro
    */
   async checkCompanyMatch(ocrData, requestId = 'unknown') {
     try {
@@ -203,79 +219,27 @@ class FeatureExtractionService {
         return false;
       }
 
-      return await this.callNameExtractor('company', tradeLicenseText, bankStatementText, requestId);
+      // Use Gemini Pro for intelligent company name matching
+      const result = await geminiNameValidator.validateNameMatch('company', tradeLicenseText, bankStatementText);
+      
+      // Log diagnostic data
+      await diagnosticService.logCompanyMatching(requestId, {
+        match_type: 'company',
+        method: result.method,
+        trade_license_text: tradeLicenseText,
+        bank_statement_text: bankStatementText,
+        extracted_name1: result.extracted_name1,
+        extracted_name2: result.extracted_name2,
+        score: result.score,
+        match: result.match,
+        details: result.details
+      });
+      
+      return result.match;
     } catch (error) {
       console.error(`Company matching error (${requestId}):`, error.message);
       return false;
     }
-  }
-
-  /**
-   * Call intelligent Python name validator service with LLM-based extraction
-   */
-  async callNameExtractor(matchType, text1, text2, requestId = 'unknown') {
-    return new Promise((resolve, reject) => {
-      const pythonPath = path.join(__dirname, './smartNameValidator.py');
-      const python = spawn('python', [pythonPath, matchType, text1, text2]);
-      
-      let result = '';
-      let error = '';
-
-      python.stdout.on('data', (data) => {
-        result += data.toString();
-      });
-
-      python.stderr.on('data', (data) => {
-        error += data.toString();
-      });
-
-      python.on('close', async (code) => {
-        if (code === 0) {
-          try {
-            const parsed = JSON.parse(result.trim());
-            
-            // Log detailed intelligent matching results to diagnostic file
-            const diagnosticData = {
-              match_type: parsed.match_type,
-              method: parsed.method || 'intelligent_llm_contextual',
-              threshold: parsed.threshold,
-              chunks1: parsed.chunks1,
-              chunks2: parsed.chunks2,
-              score: parsed.score,
-              matched_pair: parsed.matched_pair,
-              top_scores: parsed.top_scores,
-              match: parsed.match
-            };
-            
-            if (matchType === 'identity') {
-              diagnosticData.passport_text = text1;
-              diagnosticData.trade_license_text = text2;
-              await diagnosticService.logIdentityMatching(requestId, diagnosticData);
-            } else {
-              diagnosticData.trade_license_text = text1;
-              diagnosticData.bank_statement_text = text2;
-              await diagnosticService.logCompanyMatching(requestId, diagnosticData);
-            }
-            
-            console.log(`🤖 ${matchType} intelligent match: ${parsed.match} (score: ${parsed.score}, entities extracted: ${parsed.chunks1?.length || 0}/${parsed.chunks2?.length || 0})`);
-            
-            resolve(parsed.match || false);
-          } catch (parseError) {
-            console.error(`Failed to parse intelligent ${matchType} extractor result:`, parseError.message);
-            console.error('Raw output:', result);
-            resolve(false);
-          }
-        } else {
-          console.error(`Intelligent ${matchType} extractor error:`, error);
-          resolve(false);
-        }
-      });
-
-      python.on('error', (err) => {
-        console.error(`Failed to spawn intelligent python process for ${matchType}:`, err.message);
-        resolve(false);
-      });
-    });
   }
 
   /**
