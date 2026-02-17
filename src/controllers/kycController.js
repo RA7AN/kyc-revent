@@ -5,6 +5,7 @@ const featureService = require('../services/featureService');
 const scoringService = require('../services/scoringService');
 const decisionService = require('../services/decisionService');
 const diagnosticService = require('../services/diagnosticService');
+const outputService = require('../services/outputService');
 const config = require('../config/constants');
 
 class KYCController {
@@ -102,16 +103,15 @@ class KYCController {
         processing_time_ms: Date.now() - startTime
       });
 
-      console.log(`KYC evaluation completed for ${request_id}:`, {
-        request_id,
-        customer_id,
-        risk_score: scoringResult.risk_score,
-        risk_band: scoringResult.risk_band,
-        decision: decisionResult.decision,
-        signals,
-        confidence: scoringResult.confidence,
-        timestamp: response.timestamp
-      });
+      console.log('KYC evaluation result:', response);
+      
+      // Save the output payload to the outputs folder
+      try {
+        await outputService.saveOutput(response);
+      } catch (error) {
+        console.error(`Failed to save output for request ${request_id}:`, error);
+        // Don't fail the entire request if output saving fails
+      }
       
       res.json(response);
       

@@ -155,11 +155,9 @@ const uploadDocuments = async (req, res) => {
     
     const mockRes = {
       json: (data) => { 
-        console.log('KYC evaluation result:', data);
         kycResult = data; 
       },
       status: function(code) { 
-        console.log('KYC evaluation status code:', code);
         this.statusCode = code; 
         return this; 
       }
